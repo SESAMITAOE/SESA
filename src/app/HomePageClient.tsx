@@ -19,6 +19,7 @@ import {
   Clock,
   Lightbulb,
   UserPlus,
+  Download,
 } from "lucide-react";
 
 export default function HomePage() {
@@ -32,6 +33,7 @@ export default function HomePage() {
     checked: boolean;
     exists?: boolean;
     isPaid?: boolean;
+    receiptEligible?: boolean;
     student?: { full_name: string; prn: string; branch?: string };
     message?: string;
   } | null>(null);
@@ -66,6 +68,7 @@ export default function HomePage() {
         checked: true,
         exists: data.exists,
         isPaid: data.isPaid,
+        receiptEligible: Boolean(data.receiptEligible),
         student: data.student,
         message: data.message,
       });
@@ -261,7 +264,7 @@ return (
                     }`}
                   >
                     {prnResult.isPaid && prnResult.student ? (
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div>
                           <p className="font-bold">
                             {prnResult.student.full_name} ({prnResult.student.prn})
@@ -270,12 +273,24 @@ return (
                             Membership Status: PAID & VERIFIED
                           </p>
                         </div>
-                        <Link
-                          href="/events"
-                          className="px-3 py-1 bg-emerald-700 text-white font-semibold rounded text-[11px] hover:bg-emerald-800 whitespace-nowrap"
-                        >
-                          Register for Events &rarr;
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {prnResult.receiptEligible && (
+                            <a
+                              href={`/api/receipts/download?prn=${encodeURIComponent(prnResult.student.prn)}`}
+                              download={`SESA-Receipt-${prnResult.student.prn}.pdf`}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#08162a] text-[#e0bd7d] hover:bg-[#102137] font-semibold rounded text-[11px] whitespace-nowrap transition"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              Download Receipt
+                            </a>
+                          )}
+                          <Link
+                            href="/events"
+                            className="px-3 py-1.5 bg-emerald-700 text-white font-semibold rounded text-[11px] hover:bg-emerald-800 whitespace-nowrap"
+                          >
+                            Register for Events &rarr;
+                          </Link>
+                        </div>
                       </div>
                     ) : (
                       <div className="space-y-2">

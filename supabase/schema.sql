@@ -356,3 +356,35 @@ VALUES
     ('sesa_admin', 'Atharva Gaikwad (Super Admin)', 'sesa.admin@mitaoe.ac.in', '9820110099', 'super_admin')
 ON CONFLICT (username) DO NOTHING;
 
+-- ====================================================================
+-- 8. PAYMENT RECEIPTS TABLE (Association Fee Receipts)
+-- Server-side access only (no public RLS policies).
+-- ====================================================================
+CREATE TABLE IF NOT EXISTS public.payment_receipts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    prn TEXT UNIQUE NOT NULL CHECK (prn ~ '^\d{12}$'),
+    full_name TEXT NOT NULL,
+    transaction_id TEXT NOT NULL,
+    payment_timestamp TIMESTAMPTZ,
+    payment_timestamp_raw TEXT,
+    fee_amount NUMERIC(10, 2) NOT NULL DEFAULT 1000.00,
+    fee_type TEXT NOT NULL DEFAULT 'Association Fee',
+    payment_method TEXT NOT NULL DEFAULT 'UPI / QR Code',
+    payment_status TEXT NOT NULL DEFAULT 'SUCCESSFUL',
+    department TEXT NOT NULL DEFAULT 'Software Engineering',
+    academic_year TEXT NOT NULL DEFAULT '2026-27',
+    receipt_no TEXT UNIQUE NOT NULL,
+    verification_id TEXT UNIQUE NOT NULL,
+    verified BOOLEAN,
+    verified_raw TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_receipts_prn ON public.payment_receipts(prn);
+CREATE INDEX IF NOT EXISTS idx_payment_receipts_receipt_no ON public.payment_receipts(receipt_no);
+CREATE INDEX IF NOT EXISTS idx_payment_receipts_verification_id ON public.payment_receipts(verification_id);
+
+ALTER TABLE public.payment_receipts ENABLE ROW LEVEL SECURITY;
+
+

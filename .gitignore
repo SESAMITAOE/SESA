@@ -36,6 +36,14 @@ yarn-error.log*
 # local data store
 .data/
 
+# spreadsheets & raw payment data (never commit student data)
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+!sample_members_import.csv
+scripts/SESA_Paid_Students_87.csv
+
 # vercel
 .vercel
 

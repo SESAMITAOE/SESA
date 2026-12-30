@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizePrn } from "@/lib/utils";
+import { getReceiptByPrn } from "@/lib/receipts/store";
+import { isReceiptEligible, isValidReceiptPrn } from "@/lib/receipts/validation";
 
 export async function GET(req: NextRequest) {
   try {
@@ -12,11 +14,23 @@ export async function GET(req: NextRequest) {
     }
 
     const norm = normalizePrn(prn);
+    const trimmedPrn = prn.trim();
     const membership = await db.getMembershipByPrn(norm);
     const records = await db.getRegistrationsByPrn(norm);
 
+    let receiptEligible = false;
+    if (isValidReceiptPrn(trimmedPrn)) {
+      try {
+        const receipt = await getReceiptByPrn(trimmedPrn);
+        receiptEligible = isReceiptEligible(receipt);
+      } catch (err) {
+        console.warn("Receipt status lookup skipped:", err);
+      }
+    }
+
     return NextResponse.json({
       prn: norm,
+      receiptEligible,
       membership: membership
         ? {
             full_name: membership.full_name,

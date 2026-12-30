@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   User,
   ArrowRight,
+  Download,
 } from "lucide-react";
 
 
@@ -25,6 +26,7 @@ export default function MyRegistrationPage() {
   const [searched, setSearched] = useState(false);
   const [data, setData] = useState<{
     prn: string;
+    receiptEligible?: boolean;
     membership: {
       full_name: string;
       payment_status: string;
@@ -145,7 +147,7 @@ export default function MyRegistrationPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider border ${
                       data.membership.payment_status === "paid"
@@ -155,6 +157,16 @@ export default function MyRegistrationPage() {
                   >
                     Membership: {data.membership.payment_status}
                   </span>
+                  {data.membership.payment_status === "paid" && data.receiptEligible && (
+                    <a
+                      href={`/api/receipts/download?prn=${encodeURIComponent(data.prn)}`}
+                      download={`SESA-Receipt-${data.prn}.pdf`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#09172B] hover:bg-[#1a2f4e] text-[#E4BC70] text-xs font-semibold tracking-wide transition whitespace-nowrap"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download Receipt
+                    </a>
+                  )}
                 </div>
               </div>
             ) : (

@@ -3,6 +3,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { normalizePrn } from "@/lib/utils";
 import { db } from "@/lib/db";
+import { getReceiptByPrn } from "@/lib/receipts/store";
+import { isReceiptEligible, isValidReceiptPrn } from "@/lib/receipts/validation";
+
+async function checkReceiptEligibility(prn: string): Promise<boolean> {
+  if (!isValidReceiptPrn(prn)) return false;
+  try {
+    const receipt = await getReceiptByPrn(prn);
+    return isReceiptEligible(receipt);
+  } catch (err) {
+    console.warn("Receipt eligibility lookup skipped:", err);
+    return false;
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,6 +30,7 @@ export async function POST(req: NextRequest) {
     }
 
     const norm = normalizePrn(prn);
+    const trimmedPrn = prn.trim();
 
     // Look up the student in Supabase, not the old local JSON file.
     const { data: membership, error } = await supabaseAdmin
@@ -26,6 +40,32 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
 
     if (error) {
+      // Local dev fallback when Supabase is unreachable (never active in production).
+      if (process.env.NODE_ENV !== "production" && !eventId && isValidReceiptPrn(trimmedPrn)) {
+        const localReceipt = await getReceiptByPrn(trimmedPrn);
+        if (localReceipt && isReceiptEligible(localReceipt)) {
+          return NextResponse.json({
+            exists: true,
+            isPaid: true,
+            alreadyRegistered: false,
+            receiptEligible: true,
+            student: {
+              prn: localReceipt.prn,
+              full_name: localReceipt.full_name,
+              email: "",
+              branch: localReceipt.department || "Software Engineering",
+              academic_year: localReceipt.academic_year || "2026-27",
+            },
+          });
+        }
+        return NextResponse.json({
+          exists: false,
+          isPaid: false,
+          receiptEligible: false,
+          message: `PRN '${norm}' is not registered in the SESA membership records. Please ensure you have enrolled and completed payment with the SESA membership desk.`,
+        });
+      }
+
       console.error("Supabase membership verification failed:", error.message);
       return NextResponse.json(
         { error: "Membership verification failed. Please try again." },
@@ -37,6 +77,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         exists: false,
         isPaid: false,
+        receiptEligible: false,
         message: `PRN '${norm}' is not registered in the SESA membership records. Please ensure you have enrolled and completed payment with the SESA membership desk.`,
       });
     }
@@ -45,12 +86,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         exists: true,
         isPaid: false,
+        receiptEligible: false,
         status: membership.payment_status,
         message: `Your SESA membership is currently marked as '${String(
           membership.payment_status
         ).toUpperCase()}'. Payment verification by the departmental treasurer is required prior to event registration.`,
       });
     }
+
+    const receiptEligible = await checkReceiptEligibility(trimmedPrn);
 
     // Existing registration lookup remains local for now.
     let alreadyRegistered = false;
@@ -68,6 +112,7 @@ export async function POST(req: NextRequest) {
       exists: true,
       isPaid: true,
       alreadyRegistered,
+      receiptEligible,
       student: {
         prn: membership.prn,
         full_name: membership.full_name,
