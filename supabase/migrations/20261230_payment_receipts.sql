@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS public.payment_receipts (
     academic_year TEXT NOT NULL DEFAULT '2026-27',
     receipt_no TEXT UNIQUE NOT NULL,
     verification_id TEXT UNIQUE NOT NULL,
-    -- NULL when the source spreadsheet has no "Verified" column (local testing only).
-    -- In production, receipts are served ONLY when verified = true.
+    -- NULL when the source spreadsheet has no "Verified" column (receipt allowed for valid paid rows).
+    -- Set to false to explicitly hide a student's receipt.
     verified BOOLEAN,
     verified_raw TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),

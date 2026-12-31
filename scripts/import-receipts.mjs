@@ -355,8 +355,8 @@ async function main() {
   const hasVerifiedColumn = colIdx.verified !== undefined;
   if (!hasVerifiedColumn) {
     console.log(
-      `\n[WARNING] Column "${OPTIONAL_VERIFIED_HEADER}" is NOT present in this sheet.\n` +
-        `          Imported rows will have verified = null (allowed in local testing ONLY; blocked in production).`
+      `\n[INFO] Column "${OPTIONAL_VERIFIED_HEADER}" is not present in this sheet.\n` +
+        `       Imported rows will have verified = null and receipts will be shown for valid paid rows.`
     );
   }
 
@@ -583,7 +583,7 @@ async function main() {
   console.log(`  - New records:         ${insertedCount}`);
   console.log(`  - Updated records:     ${updatedCount}`);
   console.log(
-    `Verified column present: ${hasVerifiedColumn ? "YES" : "NO (local testing only)"}`
+    `Verified column present: ${hasVerifiedColumn ? "YES" : "NO (valid rows allowed)"}`
   );
   if (hasVerifiedColumn) {
     const yesCount = validRows.filter((r) => r.verified === true).length;

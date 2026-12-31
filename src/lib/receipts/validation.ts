@@ -22,13 +22,11 @@ export function isValidReceiptPrn(prn: string): boolean {
  * - Must have a valid 12-digit PRN
  * - Must have a non-empty transaction ID that is not a UPI ID (no "@")
  * - Must have payment_status === "SUCCESSFUL" (case-insensitive)
- * - In production: strictly requires verified === true
- * - In local testing (non-production): allows verified === true OR verified === null
- *   (when the "Verified" column is absent in the source spreadsheet).
+ * - Allows verified === true OR verified === null (when "Verified" column is absent)
+ * - Still blocks rows explicitly marked verified === false
  */
 export function isReceiptEligible(
-  record: PaymentReceiptRecord | null | undefined,
-  isProduction: boolean = process.env.NODE_ENV === "production"
+  record: PaymentReceiptRecord | null | undefined
 ): boolean {
   if (!record) return false;
   if (!isValidReceiptPrn(record.prn)) return false;
@@ -40,13 +38,7 @@ export function isReceiptEligible(
     return false;
   }
 
-  if (isProduction) {
-    return record.verified === true;
-  }
-
-  // Local testing: allow verified=true or missing Verified column (verified=null).
-  // Still deny explicit verified=false.
-  return record.verified === true || record.verified === null;
+  return record.verified !== false;
 }
 
 /**
