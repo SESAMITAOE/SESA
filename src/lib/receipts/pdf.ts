@@ -154,15 +154,22 @@ function drawLogoBox(
   page: PDFPage,
   x: number,
   yBottom: number,
-  boxSize: number,
+  boxWidth: number,
+  boxHeight: number,
   image: PDFImage | null,
   fallbackLines: string[],
-  fontBold: PDFFont
+  fontBold: PDFFont,
+  align: "left" | "center" | "right" = "center"
 ) {
   if (image) {
-    const scaled = image.scaleToFit(boxSize - 6, boxSize - 6);
-    const imgX = x + (boxSize - scaled.width) / 2;
-    const imgY = yBottom + (boxSize - scaled.height) / 2;
+    const scaled = image.scaleToFit(boxWidth - 4, boxHeight - 6);
+    const imgX =
+      align === "left"
+        ? x
+        : align === "right"
+          ? x + boxWidth - scaled.width
+          : x + (boxWidth - scaled.width) / 2;
+    const imgY = yBottom + (boxHeight - scaled.height) / 2;
     page.drawImage(image, {
       x: imgX,
       y: imgY,
@@ -176,8 +183,8 @@ function drawLogoBox(
   page.drawRectangle({
     x,
     y: yBottom,
-    width: boxSize,
-    height: boxSize,
+    width: boxWidth,
+    height: boxHeight,
     color: COLORS.subtleBg,
     borderColor: COLORS.border,
     borderWidth: 0.75,
@@ -186,9 +193,9 @@ function drawLogoBox(
   const size = 8.5;
   const lineHeight = 11;
   const totalHeight = fallbackLines.length * lineHeight;
-  let textY = yBottom + (boxSize + totalHeight) / 2 - size;
+  let textY = yBottom + (boxHeight + totalHeight) / 2 - size;
   for (const line of fallbackLines) {
-    drawCenteredText(page, line, textY, x + boxSize / 2, fontBold, size, COLORS.slate);
+    drawCenteredText(page, line, textY, x + boxWidth / 2, fontBold, size, COLORS.slate);
     textY -= lineHeight;
   }
 }
@@ -229,18 +236,34 @@ export async function generateReceiptPdf(
   // 1. HEADER: Left SESA logo, centred org text, right College logo
   // ------------------------------------------------------------------
   let cursorY = A4_HEIGHT - 44;
-  const logoSize = 68;
-  const logoBottomY = cursorY - logoSize;
+  const logoHeight = 68;
+  const logoBottomY = cursorY - logoHeight;
 
-  drawLogoBox(page, MARGIN_X, logoBottomY, logoSize, sesaLogo, ["SESA", "LOGO"], fontBold);
   drawLogoBox(
     page,
-    A4_WIDTH - MARGIN_X - logoSize,
+    MARGIN_X,
     logoBottomY,
-    logoSize,
+    logoHeight,
+    logoHeight,
+    sesaLogo,
+    ["SESA", "LOGO"],
+    fontBold,
+    "left"
+  );
+
+  // Give wide horizontal college logos (e.g., MIT | Academy of Engineering)
+  // proper width so the wordmark remains crisp and legible.
+  const collegeBoxWidth = collegeLogo ? 124 : logoHeight;
+  drawLogoBox(
+    page,
+    A4_WIDTH - MARGIN_X - collegeBoxWidth,
+    logoBottomY,
+    collegeBoxWidth,
+    logoHeight,
     collegeLogo,
     ["COLLEGE", "LOGO"],
-    fontBold
+    fontBold,
+    "right"
   );
 
   // Centred institute & association lines between the logos
